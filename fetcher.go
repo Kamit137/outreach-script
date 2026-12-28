@@ -96,8 +96,8 @@ func extractText(html string) string {
 
 	// Объединяем и обрезаем до разумного размера
 	result := strings.Join(unique(parts), " | ")
-	if len(result) > 800 {
-		result = result[:800]
+	if runes := []rune(result); len(runes) > 800 {
+		result = string(runes[:800])
 	}
 	return strings.TrimSpace(result)
 }

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -41,13 +43,7 @@ func main() {
 		log.Fatal("Столбец 'Сайт' не найден в CSV")
 	}
 
-	// Добавляем столбец "Персонализация" в заголовок, если его нет
-	_, hasPersonal := colIdx["Персонализация"]
-	if !hasPersonal {
-		header = append(header, "Персонализация")
-	}
-	personalIdx := len(header) - 1
-
+	header, personalIdx := personalizationColumn(header)
 	// Обрабатываем каждую строку
 	result := [][]string{header}
 	for i, row := range records[1:] {
@@ -83,7 +79,7 @@ func main() {
 func mapColumns(header []string) map[string]int {
 	m := make(map[string]int, len(header))
 	for i, col := range header {
-		m[col] = i
+		m[strings.TrimSpace(strings.TrimPrefix(col, "\ufeff"))] = i
 	}
 	return m
 }
@@ -120,13 +116,24 @@ func readCSV(path string) ([][]string, error) {
 
 // writeCSV сохраняет строки в CSV-файл
 func writeCSV(path string, records [][]string) error {
-	f, err := os.Create(path)
+	f, err := os.CreateTemp(filepath.Dir(path), ".output-*.csv")
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-
-	w := csv.NewWriter(f)
-	defer w.Flush()
-	return w.WriteAll(records)
+	defer os.Remove(f.Name())
+	if err := csv.NewWriter(f).WriteAll(records); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), path)
+}
+func personalizationColumn(header []string) ([]string, int) {
+	const name = "Персонализация"
+	if i, ok := mapColumns(header)[name]; ok {
+		return header, i
+	}
+	return append(header, name), len(header)
 }

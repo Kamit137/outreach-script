@@ -10,3 +10,6 @@ output.csv
 # OS
 .DS_Store
 Thumbs.db
+
+input.csv
+.output-*.csv
